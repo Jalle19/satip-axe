@@ -17,6 +17,15 @@ sync ; sync
 
 sleep 3
 
+# The verify step stores a second copy next to the firmware file
+need_kb=$(( $(stat -c "%s" "$FILE") / 1024 + 1024 ))
+free_kb=$(df -k "$(dirname "$FILE")" | awk 'NR==2 {print $4}')
+if test -n "$free_kb" && test "$free_kb" -lt "$need_kb"; then
+  echo "Not enough free space next to $FILE (need ${need_kb} KiB, have ${free_kb} KiB)."
+  echo "Hint: mount -o remount,size=40M /tmp"
+  exit 1
+fi
+
 first=true
 second=true
 while test 1 -eq 1; do
@@ -48,7 +57,7 @@ while test 1 -eq 1; do
     rm -f "$FILE" "$FILE.old"
     exit 0
   fi
-  rm -f "$FILESIZE.old"
+  rm -f "$FILE.old"
   if test "$first" != "true"; then
     echo "** Flash contents do not match. **"
     if test "$second" != "true"; then
@@ -57,6 +66,12 @@ while test 1 -eq 1; do
     echo -n "Repeat the flash write? Use 'Ctrl-C' to abort or Enter to repeat: "
     read i
     second=
+  fi
+  echo "Erasing $MTDDEV..."
+  # NAND must be erased before it can be written, nandwrite does not do this itself
+  if ! flash_erase "$MTDDEV" 0 0; then
+    echo "** Erase failed. Do NOT reboot, consider to use an USB stick to recover. **"
+    exit 1
   fi
   echo "Flashing..."
   nandwrite2 -p "$MTDDEV" "$FILE"

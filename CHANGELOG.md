@@ -2,6 +2,11 @@
 
 This change log will be updated whenever a new official release is made
 
+## Unreleased
+
+* `upgrade-fw`: erase the firmware partition with `flash_erase` before writing (writing over the old
+  firmware failed with I/O errors on every block), check free space for the verify copy, fix cleanup of `.old` file
+
 ## Build 27 (Dec 21 2025)
 
 * Bump `minisatip` to v1.3.57, the latest 1.3.x version which is the last 
